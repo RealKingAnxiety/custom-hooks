@@ -1,65 +1,131 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useState, useEffect, useRef } from 'react';
+
+// 1 & 2. useCounter Hook
+function useCounter(delay: number = 1000) {
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    const id = setInterval(() => setCount(c => c + 1), delay);
+    return () => clearInterval(id);
+  }, [delay]);
+
+  return count;
+}
+
+// 3. useInterval Hook
+function useInterval(callback: () => void, delay: number | null) {
+  const savedCallback = useRef(callback);
+
+  useEffect(() => {
+    savedCallback.current = callback;
+  }, [callback]);
+
+  useEffect(() => {
+    if (delay === null) return;
+    const id = setInterval(() => savedCallback.current(), delay);
+    return () => clearInterval(id);
+  }, [delay]);
+}
+
+// 5. useDelayedValue Hook
+function useDelayedValue<T>(value: T, delay: number): T {
+  const [delayedValue, setDelayedValue] = useState(value);
+
+  useEffect(() => {
+    const timeout = setTimeout(() => setDelayedValue(value), delay);
+    return () => clearTimeout(timeout);
+  }, [value, delay]);
+
+  return delayedValue;
+}
+
+// Main App
+export default function CustomHooks() {
+  const [delay, setDelay] = useState(1000);
+  const count = useCounter(delay);
+
+  // Background color change every 2 seconds
+  useInterval(() => {
+    const colors = ['#f0f9ff', '#e0f2fe', '#dbeafe', '#bae6fd', '#c7d2fe'];
+    document.body.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+  }, 2000);
+
+  // Staggered mouse movement
+  const pos1 = usePointerPosition();
+  const pos2 = useDelayedValue(pos1, 80);
+  const pos3 = useDelayedValue(pos2, 160);
+  const pos4 = useDelayedValue(pos3, 100);
+  const pos5 = useDelayedValue(pos4, 120);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen py-12 px-6">
+      <div className="max-w-4xl mx-auto">
+        <h1 className="text-5xl font-bold text-center mb-16 text-indigo-600">Custom Hooks</h1>
+
+        <div className="space-y-16">
+          <div className="challenge">
+            <h2>1 & 2. useCounter Hook</h2>
+            <p className="text-6xl font-bold text-center my-8">Count: {count}</p>
+            <label className="block text-center">
+              Delay: {delay} ms
+              <input 
+                type="range" 
+                min="100" 
+                max="2000" 
+                step="100"
+                value={delay} 
+                onChange={e => setDelay(Number(e.target.value))} 
+                className="w-full mt-3 accent-indigo-600"
+              />
+            </label>
+          </div>
+
+          <div className="challenge">
+            <h2>3 & 4. useInterval Hook</h2>
+            <p className="text-center text-lg">Background color changes every 2 seconds</p>
+          </div>
+
+          <div className="challenge">
+            <h2>5. Staggered Movement</h2>
+            <div className="relative w-[700px] h-[420px] border-4 border-gray-400 bg-white mx-auto rounded-3xl overflow-hidden">
+              <Dot position={pos1} opacity={1} />
+              <Dot position={pos2} opacity={0.85} />
+              <Dot position={pos3} opacity={0.7} />
+              <Dot position={pos4} opacity={0.55} />
+              <Dot position={pos5} opacity={0.4} />
+            </div>
+            <p className="text-center mt-6 text-gray-600">Move your mouse inside the box</p>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </div>
     </div>
   );
+}
+
+function Dot({ position, opacity }: { position: {x:number, y:number}, opacity: number }) {
+  return (
+    <div
+      className="absolute w-12 h-12 rounded-full shadow-2xl"
+      style={{
+        left: position.x - 24,
+        top: position.y - 24,
+        opacity,
+        background: 'linear-gradient(135deg, #ec4899, #a855f7)',
+      }}
+    />
+  );
+}
+
+function usePointerPosition() {
+  const [position, setPosition] = useState({ x: 300, y: 200 });
+
+  useEffect(() => {
+    const handleMove = (e: MouseEvent) => setPosition({ x: e.clientX, y: e.clientY });
+    window.addEventListener('pointermove', handleMove);
+    return () => window.removeEventListener('pointermove', handleMove);
+  }, []);
+
+  return position;
 }
